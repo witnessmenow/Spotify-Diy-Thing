@@ -113,10 +113,14 @@ These steps only need to be run once.
 In order to use this project, you will need to create an application on the Spotify Developer Dashboard
 
 - Sign into the [Spotify Developer page](https://developer.spotify.com/dashboard/login)
-- Create a new application. (name it whatever you want). There is a section fo "callback URI" you can just make this "locahost" for now.
+- Create a new application (name it whatever you want).
+- In the app settings, add this exact URI to the "Redirect URIs" section:
+  `http://127.0.0.1:53682/callback`
 - You will need the "client ID" and "client secret" from this page later in the steps
 
-You will need to add a callback URI for authentication process by clicking "Edit Settings", what URI to use will be displayed on screen in a later step.
+**Why is the redirect URI a `127.0.0.1` address?**
+
+Spotify now requires [HTTPS redirect URIs](https://developer.spotify.com/documentation/web-api/concepts/redirect_uri), with one exception: loopback addresses may use plain HTTP. The device cannot use `127.0.0.1` itself because that address always means the machine running the browser, not the ESP32. So Spotify redirects your browser back to `127.0.0.1:53682` and you pass the resulting authorization code to the device (see Step 4). Everything stays on your local network; no public callback page is needed.
 
 ### Step 2 - Flash the Project
 
@@ -150,10 +154,20 @@ Note: If you ever need to get back into this config section, click reset button 
 The final step is to connect this device to your Spotify account. When the Wifi is configured correctly, it will enter "Refresh Token Mode".
 
 - Your device will now be connected to the Wifi details you gave it.
-- Go to the address displayed on screen using your phone or PC that is connected to the same network as your device.
-- On the webpage that loads there will be an address displayed in bold, add this to the callback URI section as mentioned in the Spotify API section
-- Click the `Spotify Auth` URL
-- You will need to give permission to the app you created to have access to your spotify account
+- Go to the address displayed on screen (`http://<device-ip>`) using your phone or PC that is connected to the same network as your device.
+- Click the `Spotify Auth` link and give the app permission to access your Spotify account.
+- Spotify will redirect your browser to `http://127.0.0.1:53682/callback?...`. Nothing is listening there, so the browser will show a "can't connect" error. **This is expected** - the authorization code is in the URL.
+- Copy the **full URL** from the browser's address bar and paste it into the "Paste the full callback URL" box on the device page, then click `Submit`. The URL includes a `state` parameter that the device uses to verify the callback; a bare `code=` value is rejected.
+
+**Optional automatic relay:** instead of copying the URL, run the helper on the computer where you are authorizing (it only listens on `127.0.0.1`):
+
+```bash
+python3 tools/local_callback.py
+```
+
+With the helper running, leave the device page open, click `Spotify Auth`, and the helper will forward the code to the device automatically. It stops by itself once the code has been forwarded, so run it again if you need to re-authorize.
+
+**Security notes:** the helper binds only to loopback (no other machine can reach it), rejects any request whose `Host` is not the loopback address or whose `Origin`/`Referer` is not a Spotify page or the device's own page, does not follow redirects, and never logs the authorization code. The device also generates a random `state` for every authorization and rejects callbacks that do not match it, so another device on your network cannot inject its own authorization code.
 
 Your project should now be setup and will start displaying your currently playing music!
 
@@ -174,6 +188,21 @@ In the [platformio.ini](platformio.ini), there are several environments defined 
 | env:trinity | For the [ESP32 Trinity](https://github.com/witnessmenow/ESP32-Trinity) (or generic ESP32 wired to the matrix panel the same) |
 
 When you select the environment, it will automatically install the right libraries and set the configurations in the code.
+
+#### Changing the local callback port
+
+The firmware defaults to `http://127.0.0.1:53682/callback`. If you need a different loopback port, override the redirect URI in the environment's `build_flags` in [platformio.ini](platformio.ini), and pass the same port to the helper:
+
+```ini
+build_flags =
+    -DSPOTIFY_REDIRECT_URI=\"http://127.0.0.1:12345/callback\"
+```
+
+```bash
+python3 tools/local_callback.py --port 12345
+```
+
+Remember to add that exact same URL to the "Redirect URIs" section of your Spotify app.
 
 ### Arduino IDE
 

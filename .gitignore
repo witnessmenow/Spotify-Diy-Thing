@@ -4,3 +4,5 @@
 
 .pio
 .vscode
+# Local build artifacts
+dist/

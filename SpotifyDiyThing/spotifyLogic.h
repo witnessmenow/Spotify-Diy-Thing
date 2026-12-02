@@ -21,7 +21,7 @@ unsigned long progressDueTime;                   // time when request due
 void spotifySetup(SpotifyDisplay *theDisplay, const char *clientId, const char *clientSecret)
 {
   sp_Display = theDisplay;
-  client.setCACert(spotify_server_cert);
+  client.setCACertBundle(spotify_ca_bundle);
   spotify.lateInit(clientId, clientSecret);
 
   lastTrackUri[0] = '\0';
