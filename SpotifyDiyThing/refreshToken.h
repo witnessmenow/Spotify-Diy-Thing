@@ -4,6 +4,7 @@
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <esp_system.h>
+#include <UrlEncode.h>
 
 /*
  * Spotify only permits plain HTTP redirect URIs for loopback addresses, so the
@@ -31,55 +32,6 @@ char refreshToken[400];
 char *clientIdRefresh;
 
 WebServer server(80);
-
-String urlEncode(const char *value)
-{
-  String encoded;
-  const char *hex = "0123456789ABCDEF";
-
-  while (*value)
-  {
-    unsigned char c = (unsigned char)*value++;
-    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
-    {
-      encoded += (char)c;
-    }
-    else
-    {
-      encoded += '%';
-      encoded += hex[(c >> 4) & 0x0F];
-      encoded += hex[c & 0x0F];
-    }
-  }
-
-  return encoded;
-}
-
-String urlDecode(const String &value)
-{
-  String decoded;
-
-  for (size_t i = 0; i < value.length(); i++)
-  {
-    char c = value[i];
-    if (c == '+')
-    {
-      decoded += ' ';
-    }
-    else if (c == '%' && i + 2 < value.length())
-    {
-      char hex[3] = {value[i + 1], value[i + 2], '\0'};
-      decoded += (char)strtol(hex, NULL, 16);
-      i += 2;
-    }
-    else
-    {
-      decoded += c;
-    }
-  }
-
-  return decoded;
-}
 
 // Per-authorization random value. Spotify echoes it back in "state", which lets
 // the device reject authorization codes that it did not ask for.
@@ -140,7 +92,7 @@ String extractQueryParam(const String &input, const char *name)
     end = input.length();
   }
 
-  return urlDecode(input.substring(start, end));
+  return WebServer::urlDecode(input.substring(start, end));
 }
 
 String buildAuthorizeUrl()
