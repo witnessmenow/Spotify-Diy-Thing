@@ -63,11 +63,12 @@ bool writeContextToNfc = true;
 
 #include <SpotifyArduino.h>
 
-// including a "spotify_server_cert" variable
-// header is included as part of the SpotifyArduino libary
-#include <SpotifyArduinoCert.h>
-
 #include <ArduinoJson.h>
+
+// CA bundle embedded in the ESP32 Arduino framework (Mozilla roots, ~64 KB).
+// Using the bundle instead of a handful of pinned roots keeps TLS working when
+// Spotify rotates a hostname to a different CA or CDN edge.
+extern const uint8_t spotify_ca_bundle[] asm("_binary_x509_crt_bundle_start");
 
 WiFiClientSecure client;
 
